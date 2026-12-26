@@ -14,11 +14,11 @@ The first public preview targets **Omarchy 4.5 with Hyprland 0.56 and the Lua co
 
 Run these commands as your regular user inside Omarchy. Choose one installation method.
 
-**Prebuilt package for x86_64.** Download the package and `SHA256SUMS` together from [v0.1.0](https://github.com/ZhaoPuEE/omarchy-mouse-lab/releases/tag/v0.1.0), then run the following in the download directory.
+**Prebuilt package for x86_64.** Download the package and `SHA256SUMS` together from [v0.1.1](https://github.com/ZhaoPuEE/omarchy-mouse-lab/releases/tag/v0.1.1), then run the following in the download directory.
 
 ```sh
 sha256sum -c SHA256SUMS
-sudo pacman -U ./omarchy-mouse-lab-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./omarchy-mouse-lab-0.1.1-1-x86_64.pkg.tar.zst
 omarchy-mouse-lab-setup install
 omarchy-mouse-lab bar show
 omarchy-mouse-lab
@@ -42,6 +42,12 @@ omarchy-mouse-lab
 ```
 
 This puts the launcher and tools under `~/.local`. Make sure `~/.local/bin` is on your desktop session's PATH. To preview the editor without changing desktop settings, run `bin/build` followed by `build/omarchy-mouse-lab demo`. Screenshots here use the built-in sample profiles.
+
+## Appearance
+
+Open the gear in the top right and select **System**, **Light** or **Dark**. System follows Omarchy as the desktop theme changes. A fixed choice takes effect immediately and survives restarts. Mouse Lab keeps this preference in `~/.config/omarchy-mouse-lab/appearance`, separate from mouse profiles. The accent adapts for contrast in either mode.
+
+![Light mode with the Catppuccin Latte desktop palette](docs/images/light-en.png)
 
 ## Set up a second mouse
 

@@ -101,12 +101,12 @@ Popup {
     focus: true
     closePolicy: Popup.NoAutoClose
     background: Rectangle {
-        color: "#181b28"
-        border.color: "#404357"
+        color: panel.host.lightMode ? panel.host.surface : "#181b28"
+        border.color: panel.host.border
         radius: Math.max(6, theme.radius)
     }
     Overlay.modal: Rectangle {
-        color: "#b4080911"
+        color: panel.host.lightMode ? "#54101c36" : "#b4080911"
     }
     onAboutToHide: recording = false
     onClosed: {
@@ -142,7 +142,7 @@ Popup {
         }
         background: Rectangle {
             radius: 4
-            color: b.chosen ? Qt.alpha(panel.host.accent, .12) : b.hovered ? "#333749" : "#242838"
+            color: b.chosen ? panel.host.selection : b.hovered ? panel.host.hoverFill : panel.host.controlFill
             border.color: b.visualFocus || b.chosen ? panel.host.accent : "transparent"
         }
     }
@@ -291,7 +291,7 @@ Popup {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: panel.hint || (panel.macro ? qsTr("%1 / 100 steps  ·  Delay after each step in ms").arg(panel.steps.length) : qsTr("Use the picker for shortcuts intercepted by Omarchy."))
-                color: panel.hint ? "#ffad9c" : panel.host.sub
+                color: panel.hint ? panel.host.alert : panel.host.sub
             }
             GridLayout {
                 visible: !panel.macro

@@ -8,7 +8,7 @@ Item {
     required property var host
     property var p: host.profile
     property bool typing: visible && (baseline.activeFocus || target.activeFocus)
-    property var colors: ["#76d7c7", "#76b5ff", "#bf9af6", "#f5bc69", "#f37d97"]
+    readonly property var colors: host.lightMode ? ["#007566", "#225eb6", "#7242b4", "#975006", "#b6325b"] : ["#76d7c7", "#76b5ff", "#bf9af6", "#f5bc69", "#f37d97"]
     property int current: p.levels[p.slot]
     property color activeColor: colors[p.slot]
     function stage(i, value) {
@@ -43,7 +43,7 @@ Item {
         implicitHeight: 34
         background: Rectangle {
             radius: 4
-            color: b.hovered ? "#30354c" : pane.host.surface
+            color: b.hovered ? pane.host.hoverFill : pane.host.surface
             border.color: b.visualFocus ? pane.host.accent : "transparent"
         }
         contentItem: Txt {
@@ -165,7 +165,7 @@ Item {
                 x: parent.interval / 2
                 width: parent.width - parent.interval
                 height: 2
-                color: "#3c4056"
+                color: pane.host.border
             }
             Repeater {
                 model: pane.p.levels
@@ -399,7 +399,7 @@ Item {
                             height: 4
                             radius: 2
                             width: parent.width * (.35 + (index * 17 % 43) / 100)
-                            color: index % 5 ? "#494f67" : pane.host.accent
+                            color: index % 5 ? (pane.host.lightMode ? "#c8cedd" : "#494f67") : pane.host.accent
                         }
                     }
                     Component.onCompleted: positionViewAtIndex(49, ListView.Center)

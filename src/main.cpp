@@ -77,7 +77,7 @@ int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
     app.setApplicationName(name);
     app.setDesktopFileName(name);
-    app.setApplicationVersion("0.1.0");
+    app.setApplicationVersion("0.1.1");
     app.setWindowIcon(QIcon(":/icon.svg"));
     const auto address =
         QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/omarchy-mouse-lab.sock";
@@ -104,7 +104,7 @@ int main(int argc, char **argv) {
     auto localLanguage = root + "/language";
     Translator translator(!preview && QFile::exists(localLanguage) ? localLanguage : QString());
     app.installTranslator(&translator);
-    Theme theme;
+    Theme theme({}, preview ? QString() : root + "/appearance");
     Backend backend(preview, root);
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlApplicationEngine::retranslate);

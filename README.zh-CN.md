@@ -12,11 +12,11 @@
 
 首个预览版面向 **Omarchy 4.5 与 Hyprland 0.56 的 Lua 配置**。请在 Omarchy 会话中以普通用户执行。安装脚本会备份受影响的文件，重载 Hyprland 并检查错误。备份目录为 `~/.local/state/omarchy-mouse-lab/backups/`。
 
-**直接安装 x86_64 预编译包**。从 [v0.1.0](https://github.com/ZhaoPuEE/omarchy-mouse-lab/releases/tag/v0.1.0) 下载软件包和 `SHA256SUMS` 到同一个目录，在该目录执行下面的命令。
+**直接安装 x86_64 预编译包**。从 [v0.1.1](https://github.com/ZhaoPuEE/omarchy-mouse-lab/releases/tag/v0.1.1) 下载软件包和 `SHA256SUMS` 到同一个目录，在该目录执行下面的命令。
 
 ```sh
 sha256sum -c SHA256SUMS
-sudo pacman -U ./omarchy-mouse-lab-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./omarchy-mouse-lab-0.1.1-1-x86_64.pkg.tar.zst
 omarchy-mouse-lab-setup install
 omarchy-mouse-lab bar show
 omarchy-mouse-lab
@@ -33,6 +33,14 @@ omarchy-mouse-lab
 ```
 
 只想安装到当前用户时，把上面的 `bin/install` 换成 `bin/install-user`。请确认桌面会话的 PATH 包含 `~/.local/bin`。只预览界面时，在源码目录运行 `bin/build` 和 `build/omarchy-mouse-lab demo`。演示配置仅保存在内存中，本文截图均来自演示模式。
+
+## 外观
+
+点击右上角齿轮，在「外观」选择 **跟随系统、浅色或深色**。默认跟随 Omarchy，切换桌面主题时窗口会同步更新。手动选择浅色或深色会立即生效，重启后保留。强调色会根据背景自动调整对比度。
+
+外观单独保存在 `~/.config/omarchy-mouse-lab/appearance`，不修改系统主题，也不会影响任何一只鼠标的配置。
+
+![使用 Catppuccin Latte 主题的浅色界面](docs/images/light-zh-CN.png)
 
 ## 换一只鼠标
 

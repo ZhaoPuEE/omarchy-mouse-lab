@@ -11,15 +11,23 @@ ApplicationWindow {
     minimumWidth: 780
     minimumHeight: 600
     title: "Omarchy Mouse Lab"
-    color: "#10121c"
-    Material.theme: Material.Dark
+    readonly property bool lightMode: theme.light
+    color: lightMode ? "#f6f7fb" : "#10121c"
+    Material.theme: lightMode ? Material.Light : Material.Dark
     Material.accent: theme.accent
     Material.roundedScale: theme.radius
-    property color ink: "#f0f1f7"
-    property color sub: "#a0a6ba"
-    property color line: "#2b2e40"
-    property color accent: theme.accent
-    property color surface: "#1b1e2c"
+    readonly property color ink: lightMode ? "#191f35" : "#f0f1f7"
+    readonly property color sub: lightMode ? "#555f76" : "#a0a6ba"
+    readonly property color line: lightMode ? "#d6dbe7" : "#2b2e40"
+    readonly property color accent: theme.accent
+    readonly property color surface: lightMode ? "#ffffff" : "#1b1e2c"
+    readonly property color headerColor: lightMode ? "#ffffff" : "#141621"
+    readonly property color border: lightMode ? "#c2c9da" : "#404357"
+    readonly property color keySurface: lightMode ? "#ffffff" : "#212432"
+    readonly property color hoverFill: lightMode ? "#e2e7f2" : "#30354c"
+    readonly property color controlFill: lightMode ? "#edf0f7" : "#242838"
+    readonly property color alert: lightMode ? "#b02832" : "#ffad9c"
+    readonly property color selection: Qt.tint(surface, Qt.alpha(accent, lightMode ? 0.075 : 0.11))
     property int tab: 0
     property var profile: backend.profile
     property var info: backend.info
@@ -154,10 +162,35 @@ ApplicationWindow {
         }
         background: Rectangle {
             radius: theme.radius
-            color: c.hovered || c.active ? app.surface : "transparent"
+            color: c.hovered || c.active ? app.selection : "transparent"
             border.color: c.visualFocus ? app.accent : "transparent"
         }
         opacity: enabled ? 1 : 0.4
+    }
+    component AppearanceChoice: AbstractButton {
+        id: choice
+        required property string value
+        readonly property bool selected: theme.mode === value
+        objectName: "appearance-" + value
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        implicitHeight: 34
+        Accessible.role: Accessible.RadioButton
+        Accessible.checked: selected
+        Accessible.name: text
+        contentItem: Txt {
+            text: choice.text
+            horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: 14
+            font.weight: choice.selected ? Font.DemiBold : Font.Normal
+            color: choice.selected ? theme.accentForeground : app.ink
+        }
+        background: Rectangle {
+            radius: Math.min(4, theme.radius)
+            color: choice.selected ? app.accent : choice.hovered ? app.hoverFill : "transparent"
+            border.color: choice.visualFocus ? app.ink : "transparent"
+        }
+        onClicked: preferences.saveFailed = !theme.setMode(value)
     }
     component Panel: Popup {
         padding: 14
@@ -166,11 +199,11 @@ ApplicationWindow {
         focus: true
         background: Rectangle {
             color: app.surface
-            border.color: "#373a4b"
+            border.color: app.border
             radius: theme.radius
         }
         Overlay.modal: Rectangle {
-            color: "#68060a12"
+            color: app.lightMode ? "#30101c36" : "#68060a12"
         }
     }
     Item {
@@ -181,7 +214,7 @@ ApplicationWindow {
             id: header
             width: parent.width
             height: 66
-            color: "#141621"
+            color: app.headerColor
             Row {
                 anchors.left: parent.left
                 anchors.leftMargin: 22
@@ -210,7 +243,7 @@ ApplicationWindow {
                     horizontalAlignment: Text.AlignHCenter
                 }
                 background: Rectangle {
-                    color: selector.hovered ? app.surface : "transparent"
+                    color: selector.hovered ? app.controlFill : "transparent"
                     radius: theme.radius
                     border.color: app.line
                 }
@@ -225,7 +258,7 @@ ApplicationWindow {
                     width: 7
                     height: 7
                     radius: 4
-                    color: app.info.connected ? "#7bdab7" : app.sub
+                    color: app.info.connected ? (app.lightMode ? "#147858" : "#7bdab7") : app.sub
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Txt {
@@ -242,6 +275,7 @@ ApplicationWindow {
                     font.pixelSize: 14
                 }
                 Chip {
+                    objectName: "openPreferences"
                     text: "⚙︎"
                     implicitWidth: 42
                     Accessible.name: qsTr("Settings")
@@ -347,7 +381,7 @@ ApplicationWindow {
                     Canvas {
                         id: wire
                         anchors.fill: parent
-                        property color tint: callout.active ? app.accent : "#8d93ae"
+                        property color tint: callout.active ? app.accent : (app.lightMode ? "#707c98" : "#8d93ae")
                         onTintChanged: requestPaint()
                         onWidthChanged: requestPaint()
                         onHeightChanged: requestPaint()
@@ -387,7 +421,7 @@ ApplicationWindow {
                             height: width
                             radius: width / 2
                             anchors.centerIn: parent
-                            color: callout.active ? app.accent : app.ink
+                            color: callout.active ? app.accent : "#f0f1f7"
                             border.width: 1
                             border.color: "#5a6375"
                         }
@@ -428,8 +462,8 @@ ApplicationWindow {
                                         width: Math.min(160 / callout.parts.length, cap.implicitWidth + 17)
                                         height: 29
                                         radius: Math.min(4, theme.radius)
-                                        border.color: callout.active ? app.accent : "#44495c"
-                                        color: "#212432"
+                                        border.color: callout.active ? app.accent : app.border
+                                        color: app.keySurface
                                         Txt {
                                             id: cap
                                             anchors.fill: parent
@@ -506,7 +540,7 @@ ApplicationWindow {
                 text: backend.error || (!backend.integrated ? qsTr("Integration missing. Run omarchy-mouse-lab-setup install.") : app.notice || (backend.demo ? qsTr("Preview only") : !app.info.connected && app.hasMouse ? qsTr("Offline editing") : app.info.generic ? qsTr("Generic layout · button availability depends on the mouse") : ""))
                 horizontalAlignment: Text.AlignHCenter
                 font.pixelSize: 13
-                color: backend.error || !backend.integrated ? "#ffad9c" : app.sub
+                color: backend.error || !backend.integrated ? app.alert : app.sub
                 elide: Text.ElideRight
             }
         }
@@ -614,13 +648,66 @@ ApplicationWindow {
     }
     Panel {
         id: preferences
-        width: 310
-        height: 230
+        objectName: "preferences"
+        property bool saveFailed: false
+        onOpened: saveFailed = false
+        width: 336
+        height: preferenceList.implicitHeight + topPadding + bottomPadding
         x: app.width - width - 20
         y: 58
         Column {
+            id: preferenceList
             width: parent.width
-            spacing: 7
+            spacing: 8
+            RowLayout {
+                width: parent.width
+                Txt {
+                    text: qsTr("Appearance")
+                    font.weight: Font.DemiBold
+                    Layout.fillWidth: true
+                }
+                Txt {
+                    text: theme.mode === "system" ? (app.lightMode ? qsTr("System · Light") : qsTr("System · Dark")) : qsTr("This app only")
+                    color: app.sub
+                    font.pixelSize: 13
+                }
+            }
+            Rectangle {
+                width: parent.width
+                height: 42
+                radius: theme.radius
+                color: app.controlFill
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    spacing: 4
+                    AppearanceChoice {
+                        value: "system"
+                        text: qsTr("System")
+                    }
+                    AppearanceChoice {
+                        value: "light"
+                        text: qsTr("Light")
+                    }
+                    AppearanceChoice {
+                        value: "dark"
+                        text: qsTr("Dark")
+                    }
+                }
+            }
+            Txt {
+                visible: preferences.saveFailed
+                width: parent.width
+                wrapMode: Text.Wrap
+                color: app.alert
+                text: qsTr("Could not save appearance. Check file permissions.")
+                font.pixelSize: 13
+            }
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: app.line
+            }
             Chip {
                 text: qsTr("Refresh devices")
                 width: parent.width

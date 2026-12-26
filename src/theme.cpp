@@ -5,15 +5,30 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
+#include <QHash>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QStandardPaths>
+#include <QStyleHints>
 #include <cmath>
 
-Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl)
+Theme::Theme(const QString &directory, const QString &modeFile, QObject *parent, const QString &hyprctl)
     : QObject(parent),
-      m_directory(directory.isEmpty() ? QDir::homePath() + "/.local/state/omarchy/current" : directory) {
+      m_directory(directory.isEmpty() ? QDir::homePath() + "/.local/state/omarchy/current" : directory),
+      m_modeFile(modeFile) {
+    if (!m_modeFile.isEmpty()) {
+        QFile f(m_modeFile);
+        if (f.open(QIODevice::ReadOnly)) {
+            const auto mode = f.read(32).trimmed();
+            if (mode == "light" || mode == "dark") m_mode = QString::fromLatin1(mode);
+        }
+    }
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] {
+        if (m_mode == "system") m_debounce.start();
+    });
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(80);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_debounce.start(); });
@@ -60,25 +75,77 @@ void Theme::refreshRounding() {
     m_roundingTimeout.start();
 }
 
-QString Theme::readAccent(const QString &path) {
-    QFile file(path);
-    if (file.open(QIODevice::ReadOnly)) {
-        const QRegularExpression expression(R"re(^\s*accent\s*=\s*["'](#[0-9a-fA-F]{6})["'])re",
-                                            QRegularExpression::MultilineOption);
-        const auto match = expression.match(QString::fromUtf8(file.readAll()));
-        if (match.hasMatch()) return match.captured(1);
+bool Theme::setMode(const QString &mode) {
+    if (mode != "system" && mode != "dark" && mode != "light") return false;
+    if (mode == m_mode) return true;
+    // Demo and preview instances never persist changes.
+    if (!m_modeFile.isEmpty()) {
+        if (!QDir().mkpath(QFileInfo(m_modeFile).absolutePath())) return false;
+        QSaveFile f(m_modeFile);
+        auto data = mode.toUtf8() + '\n';
+        if (!f.open(QIODevice::WriteOnly) || !f.setPermissions(QFile::ReadOwner | QFile::WriteOwner) ||
+            f.write(data) != data.size() || !f.commit())
+            return false;
     }
-    return "#FFD60A";
+    m_mode = mode;
+    reload();
+    emit modeChanged();
+    return true;
 }
 
-// Black or white, whichever reads on the accent (WCAG relative luminance).
-QString Theme::accentForeground() const {
-    const QColor c(m_accent);
-    auto linear = [](double v) { return v <= .04045 ? v / 12.92 : std::pow((v + .055) / 1.055, 2.4); };
-    const double luminance =
-        .2126 * linear(c.redF()) + .7152 * linear(c.greenF()) + .0722 * linear(c.blueF());
-    return luminance > .179 ? "black" : "white";
+namespace {
+struct DesktopPalette {
+    bool light;
+    QColor accent;
+};
+
+DesktopPalette readDesktop(const QString &dir) {
+    QFile file(dir + "/colors.toml");
+    QHash<QString, QString> values;
+    if (file.open(QIODevice::ReadOnly)) {
+        static const QRegularExpression line(
+            R"re(^\s*["']?(accent|mode|theme_type|background)["']?\s*=\s*["']?(#[0-9a-fA-F]{6}|light|dark)["']?\s*(?:#.*)?$)re");
+        while (!file.atEnd()) {
+            const auto match = line.match(QString::fromUtf8(file.readLine()));
+            if (match.hasMatch()) values.insert(match.captured(1), match.captured(2));
+        }
+    }
+    // Follow omarchy-theme-color's precedence, including themes from before the mode key.
+    const auto mode = values.value("mode", values.value("theme_type"));
+    const QColor background(values.value("background"));
+    bool light = false;
+    if (mode == "light" || mode == "dark")
+        light = mode == "light";
+    else if (QFileInfo(dir + "/light.mode").isFile())
+        light = true;
+    else if (background.isValid())
+        light = background.red() + background.green() + background.blue() > 382;
+    else if (values.isEmpty())
+        light = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Light;
+    QColor accent(values.value("accent"));
+    if (!accent.isValid()) accent = QColor("#FFD60A");
+    return {light, accent};
 }
+
+double luminance(const QColor &c) {
+    auto linear = [](double v) { return v <= .04045 ? v / 12.92 : std::pow((v + .055) / 1.055, 2.4); };
+    return .2126 * linear(c.redF()) + .7152 * linear(c.greenF()) + .0722 * linear(c.blueF());
+}
+
+// Accent text is also used on the slightly tinted hover and selection surfaces.
+QString readableAccent(QColor color, bool light) {
+    int l = color.lightness();
+    const int hue = color.hslHue(), saturation = color.hslSaturation();
+    while (light ? luminance(color) > .117 : luminance(color) < .37) {
+        l = qBound(0, l + (light ? -3 : 3), 255);
+        color.setHsl(hue, saturation, l);
+        if (l == 0 || l == 255) break;
+    }
+    return color.name();
+}
+} // namespace
+
+QString Theme::accentForeground() const { return luminance(QColor(m_accent)) > .179 ? "black" : "white"; }
 
 void Theme::reload() {
     refreshRounding();
@@ -97,8 +164,11 @@ void Theme::reload() {
     for (const auto &path : candidates)
         if (QFileInfo::exists(path)) m_watcher.addPath(path);
 
-    const auto accent = readAccent(m_directory + "/theme/colors.toml");
-    if (accent != m_accent) {
+    const auto desktop = readDesktop(m_directory + "/theme");
+    const bool light = m_mode == "system" ? desktop.light : m_mode == "light";
+    const auto accent = readableAccent(desktop.accent, light);
+    if (accent != m_accent || light != m_light) {
+        m_light = light;
         m_accent = accent;
         emit changed();
     }

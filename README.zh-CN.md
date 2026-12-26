@@ -12,6 +12,18 @@
 
 首个预览版面向 **Omarchy 4.5 与 Hyprland 0.56 的 Lua 配置**。请在 Omarchy 会话中以普通用户执行。安装脚本会备份受影响的文件，重载 Hyprland 并检查错误。备份目录为 `~/.local/state/omarchy-mouse-lab/backups/`。
 
+**直接安装 x86_64 预编译包**。从 [v0.1.0](https://github.com/ZhaoPuEE/omarchy-mouse-lab/releases/tag/v0.1.0) 下载软件包和 `SHA256SUMS` 到同一个目录，在该目录执行下面的命令。
+
+```sh
+sha256sum -c SHA256SUMS
+sudo pacman -U ./omarchy-mouse-lab-0.1.0-1-x86_64.pkg.tar.zst
+omarchy-mouse-lab-setup install
+omarchy-mouse-lab bar show
+omarchy-mouse-lab
+```
+
+**从源码安装**。已安装预编译包的用户可以跳过这一步。
+
 ```sh
 sudo pacman -S --needed base-devel git qt6-base qt6-declarative qt6-svg qt6-wayland lua python
 git clone https://github.com/ZhaoPuEE/omarchy-mouse-lab.git

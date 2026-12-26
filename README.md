@@ -14,6 +14,16 @@ The first public preview targets **Omarchy 4.5 with Hyprland 0.56 and the Lua co
 
 Run these commands as your regular user inside Omarchy. Choose one installation method.
 
+**Prebuilt package for x86_64.** Download the package and `SHA256SUMS` together from [v0.1.0](https://github.com/ZhaoPuEE/omarchy-mouse-lab/releases/tag/v0.1.0), then run the following in the download directory.
+
+```sh
+sha256sum -c SHA256SUMS
+sudo pacman -U ./omarchy-mouse-lab-0.1.0-1-x86_64.pkg.tar.zst
+omarchy-mouse-lab-setup install
+omarchy-mouse-lab bar show
+omarchy-mouse-lab
+```
+
 **Arch package from a checkout**
 
 ```sh

@@ -1,0 +1,11 @@
+<RCC><qresource prefix="/">
+ <file>Main.qml</file>
+ <file>Bindings.qml</file>
+ <file>ControlsPane.qml</file>
+ <file>art/pro.png</file>
+ <file>art/a7.png</file>
+ <file>art/g304.png</file>
+ <file alias="icon.svg">../pkgbuild/omarchy-mouse-lab.svg</file>
+ <file>i18n/zh-CN.json</file>
+ <file alias="SKILL.md">../SKILL.md</file>
+</qresource></RCC>

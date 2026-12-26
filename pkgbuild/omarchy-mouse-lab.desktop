@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Omarchy Mouse Lab
+Comment=Adjust mouse shortcuts, desktop speed and scrolling
+Comment[zh_CN]=调整鼠标按键、桌面灵敏度与滚轮
+Exec=omarchy-mouse-lab
+Icon=omarchy-mouse-lab
+Terminal=false
+Categories=Settings;HardwareSettings;Qt;
+Keywords=Mouse;DPI;Buttons;Wheel;Macro;Omarchy;
+StartupWMClass=omarchy-mouse-lab

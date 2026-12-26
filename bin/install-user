@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+bin/build
+bin/stage "$HOME/.local"
+"$HOME/.local/bin/omarchy-mouse-lab-setup" install

@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../pkgbuild"
+makepkg -fsi
+exec /usr/bin/omarchy-mouse-lab-setup install

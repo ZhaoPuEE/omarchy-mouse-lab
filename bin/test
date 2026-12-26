@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1
+bin/build
+mkdir -p build/tests build/ui
+(cd build/tests && qmake6 ../../tests/tests.pro && make -j"${JOBS:-4}" && ./lab_tests)
+(cd build/ui && qmake6 ../../tests/ui.pro && make -j"${JOBS:-4}" && ./ui_tests)
+lua tests/runtime.lua
+python3 -B tests/setup.py
+python3 -B research/test_gain.py

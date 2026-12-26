@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 32 32" shape-rendering="crispEdges">
+<title>Omarchy Mouse Lab</title>
+<path fill="#17192b" d="M3 1H29V3H31V29H29V31H3V29H1V3H3Z"/>
+<path fill="#b6b6ee" d="M6 15V8H8V6H10V4H15V7H13V7H11V9H9V15ZM17 4H22V6H24V8H26V24H24V26H22V28H10V26H8V24H6V17H9V23H11V25H21V23H23V9H21V7H19V7H17Z"/>
+<path fill="#eaeef8" d="M15 9H17V15H15Z"/>
+<path fill="#b6b6ee" d="M9 16H13V18H9ZM19 16H24V18H19Z"/>
+</svg>

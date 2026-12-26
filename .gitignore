@@ -1,0 +1,10 @@
+/build/
+/pkgbuild/pkg/
+/pkgbuild/src/
+/pkgbuild/*.pkg.tar*
+*.user
+*.pyc
+__pycache__/
+/research/private/
+/research/*.csv
+*.pkg.tar.*

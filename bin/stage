@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+dest=${1:?prefix required}
+app=omarchy-mouse-lab
+install -Dm755 build/$app "$dest/bin/$app"
+install -Dm755 bin/$app-setup "$dest/bin/$app-setup"
+install -Dm644 pkgbuild/$app.desktop "$dest/share/applications/$app.desktop"
+install -Dm644 pkgbuild/$app.svg "$dest/share/icons/hicolor/scalable/apps/$app.svg"
+install -Dm644 LICENSE "$dest/share/licenses/$app/LICENSE"
+for file in integration/*.lua integration/bar/*.qml integration/bar/*.json integration/bar/i18n/*.json; do
+  install -Dm644 "$file" "$dest/share/$app/$file"
+done

@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Install and remove the per-user Omarchy hooks. Keep user profiles on removal."""
+import argparse
+import datetime
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+APP = 'omarchy-mouse-lab'
+PREFIX = Path(__file__).resolve().parents[1]
+SOURCE = PREFIX / 'integration'
+BIN = PREFIX / 'build' / APP
+if not SOURCE.is_dir():
+    SOURCE = PREFIX / 'share' / APP / 'integration'
+    BIN = PREFIX / 'bin' / APP
+CONFIG = Path.home() / '.config'
+HYPR = CONFIG / 'hypr'
+MAIN = HYPR / 'hyprland.lua'
+BIND = HYPR / 'bindings.lua'
+ROOT = CONFIG / APP
+PLUGIN = CONFIG / 'omarchy/plugins/local.mouse-lab'
+DEFAULTS = 'require("default.hypr.omarchy")'
+BINDINGS = 'require("hypr.bindings")'
+BEFORE = """-- >>> omarchy-mouse-lab: capture
+require("default.hypr.helpers")
+local finish_oml = require("hypr.oml-capture").install()
+-- <<< omarchy-mouse-lab: capture
+"""
+AFTER = """-- >>> omarchy-mouse-lab: apply
+finish_oml()
+require("hypr.oml").start()
+-- <<< omarchy-mouse-lab: apply
+"""
+
+
+def patch(main, bindings, enable):
+    # Older installations already call bind() from their own remote submaps.
+    if 'local finish_mouse_hub = require("hypr.' in main:
+        before = 'require("hypr.mouse-hub-capture").install()'
+        after = 'require("hypr.oml-capture").install()'
+        old, new = 'require("hypr.mouse-hub")', 'require("hypr.oml")'
+        if main.count(before) + main.count(after) != 1 or bindings.count(old) + bindings.count(new) != 1:
+            raise ValueError("Unrecognised legacy bindings. No changes made.")
+        return (main.replace(before, after) if enable else main.replace(after, before),
+                bindings.replace(old, new) if enable else bindings.replace(new, old), True)
+    clean = main.replace(BEFORE, '').replace(AFTER, '')
+    if 'omarchy-mouse-lab:' in clean or 'require("hypr.oml' in clean:
+        raise ValueError("Existing custom integration found. No changes made.")
+    if enable:
+        lines = clean.splitlines(keepends=True)
+        if (lines.count(DEFAULTS+'\n') != 1 or lines.count(BINDINGS+'\n') != 1
+                or lines.index(DEFAULTS+'\n') > lines.index(BINDINGS+'\n')):
+            raise ValueError("Expected the standard Omarchy Lua requires in hyprland.lua.")
+        clean = clean.replace(DEFAULTS+'\n', BEFORE+DEFAULTS+'\n')
+        clean = clean.replace(BINDINGS+'\n', BINDINGS+'\n'+AFTER)
+    return clean, bindings, False
+
+
+def run(*args):
+    return subprocess.check_output(args, text=True, timeout=12).strip()
+
+
+def reload_session(enabled):
+    run('hyprctl', 'reload')
+    time.sleep(0.5)
+    errors = run('hyprctl', 'configerrors')
+    if errors:
+        raise ValueError(errors)
+    if enabled and run('hyprctl', 'repl', "return require('hypr.oml').refresh()") != 'oml-ok':
+        raise ValueError("Hyprland did not load Mouse Lab.")
+
+
+def replace(path, data, mode=0o600):
+    if data is None:
+        path.unlink(missing_ok=True)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        tmp.write(data)
+    try:
+        os.chmod(tmp.name, mode)
+        os.replace(tmp.name, path)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+
+
+def configure(enable):
+    main, bindings, legacy = patch(MAIN.read_text(), BIND.read_text(), enable)
+    errors = run('hyprctl', 'configerrors')
+    if errors:
+        raise ValueError('Resolve the existing Hyprland errors first.\n' + errors)
+    changes = {}
+    for src in [SOURCE / 'oml.lua', SOURCE / 'oml-capture.lua', *sorted((SOURCE / 'bar').rglob('*'))]:
+        if not src.is_file():
+            continue
+        path = HYPR / src.name if src.parent == SOURCE else PLUGIN / src.relative_to(SOURCE/'bar')
+        # Keep any locally edited plugin files on uninstall.
+        if enable or (path.is_file() and path.read_bytes() == src.read_bytes()):
+            changes[path] = src.read_bytes() if enable else None
+    if legacy:
+        changes[ROOT/'legacy-keys'] = b'1\n' if enable else None
+    if bindings != BIND.read_text():
+        changes[BIND] = bindings.encode()
+    changes[MAIN] = main.encode()
+    saved = {}
+    stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+    backup = Path.home()/'.local/state'/APP/'backups'/stamp
+    for path in [*changes, ROOT/'lab.json', ROOT/'lab.lua', CONFIG/'omarchy/shell.json']:
+        if path.is_symlink():
+            raise ValueError(f"Refusing to replace symlink {path}")
+        saved[path] = (path.read_bytes(), path.stat().st_mode & 0o777) if path.exists() else (None, 0o600)
+        if saved[path][0] is not None:
+            replace(backup/path.relative_to(CONFIG), saved[path][0])
+    print(f'Backup: {backup}')
+    try:
+        if enable:
+            run(BIN, 'init')
+        else:
+            run(BIN, 'bar', 'hide')
+        for path, data in changes.items():
+            if saved[path][0] != data:
+                replace(path, data, saved[path][1])
+        reload_session(enable)
+    except BaseException:
+        for path, (data, mode) in saved.items():
+            if not path.exists() or path.read_bytes() != data:
+                replace(path, data, mode)
+        reload_session(False)
+        raise
+    if shutil.which('omarchy-shell'):
+        subprocess.run(['omarchy-shell', '-q', 'shell', 'rescanPlugins'], check=False)
+    print('Mouse Lab enabled.' if enable else 'Mouse Lab removed. Local profiles retained.')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=('install', 'remove'))
+    try:
+        configure(parser.parse_args().action == 'install')
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        sys.exit(f'Mouse Lab setup failed: {exc}')

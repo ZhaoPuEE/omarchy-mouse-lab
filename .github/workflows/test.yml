@@ -1,0 +1,37 @@
+name: Omarchy Mouse Lab
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: archlinux:base-devel
+    steps:
+      - name: Install the Qt build and test environment
+        run: |
+          pacman -Syu --noconfirm --needed git qt6-base qt6-declarative qt6-svg qt6-wayland lua python ttf-dejavu
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile, run the offscreen tests and stage the package
+        run: |
+          useradd -m builder
+          mkdir -p /home/builder/lab
+          cp -R bin src integration tests research pkgbuild omarchy-mouse-lab.pro SKILL.md LICENSE /home/builder/lab/
+          chown -R builder:builder /home/builder/lab
+          cd /home/builder/lab/pkgbuild
+          # The Omarchy desktop is a runtime dependency. The test compositor is a mock.
+          runuser -u builder -- env PACKAGER="Omarchy Mouse Lab CI" makepkg --nodeps --cleanbuild
+          pacman -Qip ./*.pkg.tar.zst
+          cp ./*.pkg.tar.zst "$GITHUB_WORKSPACE/"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: omarchy-mouse-lab-x86_64
+          path: '*.pkg.tar.zst'
+          if-no-files-found: error

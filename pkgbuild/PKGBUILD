@@ -1,0 +1,25 @@
+pkgname=omarchy-mouse-lab
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Local mouse assignments, sensitivity and scrolling for Omarchy Linux"
+arch=('x86_64' 'aarch64')
+url="https://github.com/ZhaoPuEE/omarchy-mouse-lab"
+license=('MIT')
+depends=('omarchy' 'hyprland>=0.56' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland' 'python')
+checkdepends=('lua')
+options=('!debug')
+
+build() {
+  cd "$startdir/.."
+  bin/build
+}
+
+check() {
+  cd "$startdir/.."
+  bin/test
+}
+
+package() {
+  cd "$startdir/.."
+  bin/stage "$pkgdir/usr"
+}
